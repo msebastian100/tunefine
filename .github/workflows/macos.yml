@@ -1,0 +1,32 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  universal:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Virtuelles Kabel für arm64 und x86_64
+        run: scripts/build-cable.sh
+      - name: Release-Build
+        run: >
+          xcodebuild
+          -project Fader.xcodeproj
+          -scheme Fader
+          -configuration Release
+          -derivedDataPath .build/derived
+          ARCHS="arm64 x86_64"
+          ONLY_ACTIVE_ARCH=NO
+          build
+      - name: Universal-App prüfen
+        run: lipo -info .build/derived/Build/Products/Release/Fader.app/Contents/MacOS/Fader
+      - name: Archiv
+        run: ditto -c -k --keepParent .build/derived/Build/Products/Release/Fader.app dist/Fader-macos-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fader-macos-universal
+          path: dist/Fader-macos-universal.zip

@@ -1,0 +1,12 @@
+{
+  "sourceLanguage" : "de",
+  "strings" : {
+    "Einstellungen" : {
+      "localizations" : {
+        "de" : { "stringUnit" : { "state" : "translated", "value" : "Einstellungen" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

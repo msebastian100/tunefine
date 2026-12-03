@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+dist/
+Drivers/FaderCable/FaderCable
+Drivers/FaderCable/FaderCable.driver
