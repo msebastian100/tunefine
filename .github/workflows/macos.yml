@@ -26,7 +26,11 @@ jobs:
         run: lipo -info .build/derived/Build/Products/Release/Fader.app/Contents/MacOS/Fader
       - name: Archiv
         run: ditto -c -k --keepParent .build/derived/Build/Products/Release/Fader.app dist/Fader-macos-universal.zip
+      - name: DMG für Apple Silicon und Intel
+        run: scripts/make-dmg.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Fader-macos-universal
-          path: dist/Fader-macos-universal.zip
+          name: Fader-macos
+          path: |
+            dist/Fader-*.dmg
+            dist/Fader-macos-universal.zip
