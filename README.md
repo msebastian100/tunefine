@@ -61,10 +61,9 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 scripts/build-cable.sh
 xcodebuild -project Fader.xcodeproj -scheme Fader -configuration Release \
   -derivedDataPath .build/derived ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build
-scripts/make-dmg.sh
 ```
 
-`scripts/build-cable.sh` erzeugt das virtuelle Kabel für `arm64` und `x86_64`. Der Release-Build der App enthält dieselben beiden Architekturen. `scripts/make-dmg.sh` schneidet daraus die zwei DMGs und legt sie in `dist/` ab.
+`scripts/build-cable.sh` erzeugt das virtuelle Kabel für `arm64` und `x86_64`. Der Release-Build der App enthält dieselben beiden Architekturen. Die fertige App liegt unter `.build/derived/Build/Products/Release/Fader.app`.
 
 Die Tests der Audioregeln:
 
@@ -88,11 +87,7 @@ Neue Funktionen und Fehlerkorrekturen sind als Pull Request an dieses Repository
 
 ## GitHub Actions
 
-Jeder Push auf `main` baut die App, prüft beide Architekturen und lädt diese Artefakte hoch:
-
-- `Fader-0.1.0-arm64.dmg`
-- `Fader-0.1.0-intel.dmg`
-- `Fader-macos-universal.zip`
+Jeder Push auf `main` baut die App, prüft beide Architekturen und lädt `Fader-macos-universal.zip` hoch.
 
 Die Zip-Datei enthält die universelle App. Etwa einmal am Tag prüft die App das neueste Release von [msebastian100/tunefine](https://github.com/msebastian100/tunefine). Ist die Versionsnummer höher, zeigt sie die Änderungsnotizen aus dem Release. `Fader-macos-universal.zip` wird erst geladen, wenn du das bestätigst, und nur installiert, wenn die App darin signiert ist.
 
