@@ -411,8 +411,20 @@ public struct FaderSettings: Codable, Equatable, Sendable {
         deviceEQEnabled = [:]
         autoEQ = [:]
         userPresets = []
-        updateOwner = ""
-        updateRepo = ""
+        updateOwner = Self.defaultUpdateOwner
+        updateRepo = Self.defaultUpdateRepo
+    }
+
+    public static let defaultUpdateOwner = "msebastian100"
+    public static let defaultUpdateRepo = "tunefine"
+
+    public mutating func applyUpdateDefaults() {
+        if updateOwner.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            updateOwner = Self.defaultUpdateOwner
+        }
+        if updateRepo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            updateRepo = Self.defaultUpdateRepo
+        }
     }
 
     public func cableName(at index: Int) -> String {
@@ -496,7 +508,8 @@ public enum SettingsStore {
 
     public static func load(from url: URL) -> FaderSettings {
         guard let data = try? Data(contentsOf: url) else { return FaderSettings() }
-        if let settings = try? JSONDecoder().decode(FaderSettings.self, from: data) {
+        if var settings = try? JSONDecoder().decode(FaderSettings.self, from: data) {
+            settings.applyUpdateDefaults()
             return settings
         }
         guard var object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return FaderSettings() }
@@ -505,10 +518,13 @@ public enum SettingsStore {
         if object["cablesEnabled"] == nil { object["cablesEnabled"] = true }
         if object["cableCount"] == nil { object["cableCount"] = 2 }
         if object["cableNames"] == nil { object["cableNames"] = ["Stream", "Zweiton"] }
+        if object["updateOwner"] == nil { object["updateOwner"] = FaderSettings.defaultUpdateOwner }
+        if object["updateRepo"] == nil { object["updateRepo"] = FaderSettings.defaultUpdateRepo }
         guard let patched = try? JSONSerialization.data(withJSONObject: object),
-              let settings = try? JSONDecoder().decode(FaderSettings.self, from: patched) else {
+              var settings = try? JSONDecoder().decode(FaderSettings.self, from: patched) else {
             return FaderSettings()
         }
+        settings.applyUpdateDefaults()
         return settings
     }
 

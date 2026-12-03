@@ -13,13 +13,15 @@ enum UpdateCheck: Sendable {
 }
 
 enum UpdateError: LocalizedError {
+    case noRelease
     case missingAsset
     case unsigned
     case installFailed
 
     var errorDescription: String? {
         switch self {
-        case .missingAsset: return "Im Release liegt kein zip."
+        case .noRelease: return "Für dieses Repository gibt es noch kein Release."
+        case .missingAsset: return "Im Release liegt kein Zip."
         case .unsigned: return "Die App im Release ist nicht signiert."
         case .installFailed: return "Die Installation ist fehlgeschlagen."
         }
@@ -30,19 +32,24 @@ final class UpdateController: @unchecked Sendable {
     static let shared = UpdateController()
 
     func check(owner: String, repo: String) async throws -> UpdateCheck {
-        let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest")!
+        let ownerPart = owner.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? owner
+        let repoPart = repo.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? repo
+        guard let url = URL(string: "https://api.github.com/repos/\(ownerPart)/\(repoPart)/releases/latest") else {
+            throw UpdateError.noRelease
+        }
         var request = URLRequest(url: url)
         request.setValue("Fader", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-            throw URLError(.badServerResponse)
-        }
+        guard let http = response as? HTTPURLResponse else { throw UpdateError.noRelease }
+        if http.statusCode == 404 { throw UpdateError.noRelease }
+        guard http.statusCode == 200 else { throw UpdateError.noRelease }
         let decoded = try JSONDecoder().decode(GitHubRelease.self, from: data)
         let remote = decoded.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
         let local = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
         guard Self.isNewer(remote, than: local) else { return .upToDate(local) }
-        guard let asset = decoded.assets.first(where: { $0.name.lowercased().hasSuffix(".zip") }) else {
+        let zips = decoded.assets.filter { $0.name.lowercased().hasSuffix(".zip") }
+        guard let asset = zips.first(where: { $0.name == "Fader-macos-universal.zip" }) ?? zips.first else {
             throw UpdateError.missingAsset
         }
         return .available(ReleaseInfo(version: remote, downloadURL: asset.browser_download_url))

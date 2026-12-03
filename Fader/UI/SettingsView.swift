@@ -493,7 +493,7 @@ struct UpdateSettingsView: View {
                     get: { model.settings.updateRepo },
                     set: { value in model.updateSettings { $0.updateRepo = value } }
                 ))
-                Text("Eintragen, sobald das Repository öffentlich ist. Ohne gültige Signatur wird nichts installiert.")
+                Text("Beim Start und mit dieser Prüfung liest Fader das neueste Release. Installiert wird nur eine neuere, signierte Version.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -511,35 +511,6 @@ struct UpdateSettingsView: View {
     private func check() async {
         busy = true
         defer { busy = false }
-        let owner = model.settings.updateOwner.trimmingCharacters(in: .whitespaces)
-        let repo = model.settings.updateRepo.trimmingCharacters(in: .whitespaces)
-        guard !owner.isEmpty, !repo.isEmpty else {
-            status = "Besitzer und Repository fehlen noch."
-            return
-        }
-        do {
-            let result = try await UpdateController.shared.check(owner: owner, repo: repo)
-            switch result {
-            case .upToDate(let version):
-                status = "Aktuell (\(version))."
-            case .available(let release):
-                status = "Version \(release.version) ist da."
-                notify(release)
-                try await UpdateController.shared.install(release)
-                status = "Update installiert. Die App startet neu."
-            }
-        } catch UpdateError.unsigned {
-            status = "Das Release ist nicht signiert. Es wurde nichts installiert."
-        } catch {
-            status = "Prüfung fehlgeschlagen. \(error.localizedDescription)"
-        }
-    }
-
-    private func notify(_ release: ReleaseInfo) {
-        let content = UNMutableNotificationContent()
-        content.title = "Update verfügbar"
-        content.body = "Version \(release.version) wird installiert."
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "fader-update", content: content, trigger: nil))
+        status = await model.checkForUpdates(install: true)
     }
 }

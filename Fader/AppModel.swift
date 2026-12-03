@@ -41,6 +41,7 @@ final class AppModel {
         }
         refreshDevices()
         applyLoginItem()
+        Task { _ = await self.checkForUpdates(install: true) }
         timer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { [weak self] _ in
             DispatchQueue.main.async { self?.refreshApps() }
         }
@@ -694,6 +695,36 @@ final class AppModel {
 
     private func save() {
         try? SettingsStore.save(settings, to: settingsURL)
+    }
+
+    func checkForUpdates(install: Bool) async -> String {
+        let owner = settings.updateOwner.trimmingCharacters(in: .whitespacesAndNewlines)
+        let repo = settings.updateRepo.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !owner.isEmpty, !repo.isEmpty else {
+            return "Besitzer und Repository fehlen noch."
+        }
+        do {
+            let result = try await UpdateController.shared.check(owner: owner, repo: repo)
+            switch result {
+            case .upToDate(let version):
+                return "Aktuell (\(version))."
+            case .available(let release):
+                guard install else { return "Version \(release.version) ist da." }
+                notifyUpdate(release)
+                try await UpdateController.shared.install(release)
+                return "Update installiert. Die App startet neu."
+            }
+        } catch {
+            return (error as? LocalizedError)?.errorDescription ?? "Prüfung fehlgeschlagen."
+        }
+    }
+
+    private func notifyUpdate(_ release: ReleaseInfo) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
+        let content = UNMutableNotificationContent()
+        content.title = "Update verfügbar"
+        content.body = "Version \(release.version) wird installiert."
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "fader-update", content: content, trigger: nil))
     }
 
     private func notifyDisconnected(name: String) {
