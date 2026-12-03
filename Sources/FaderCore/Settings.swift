@@ -369,6 +369,8 @@ public struct FaderSettings: Codable, Equatable, Sendable {
     public var userPresets: [UserEQPreset]
     public var updateOwner: String
     public var updateRepo: String
+    public var lastUpdateCheck: Date?
+    public var dismissedUpdateVersion: String?
 
     public init() {
         version = 1
@@ -413,6 +415,8 @@ public struct FaderSettings: Codable, Equatable, Sendable {
         userPresets = []
         updateOwner = Self.defaultUpdateOwner
         updateRepo = Self.defaultUpdateRepo
+        lastUpdateCheck = nil
+        dismissedUpdateVersion = nil
     }
 
     public static let defaultUpdateOwner = "msebastian100"

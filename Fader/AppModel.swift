@@ -30,6 +30,11 @@ final class AppModel {
     private var blockedInputID: AudioObjectID?
     private var timer: Timer?
     private var levelTimer: Timer?
+    private var updateTimer: Timer?
+    private(set) var offeredUpdate: ReleaseInfo?
+    private(set) var updateBusy = false
+    private(set) var updateStatus = "Noch nicht geprüft."
+    private(set) var updateError: String?
 
     private init() {
         settings = SettingsStore.load(from: settingsURL)
@@ -41,7 +46,10 @@ final class AppModel {
         }
         refreshDevices()
         applyLoginItem()
-        Task { _ = await self.checkForUpdates(install: true) }
+        Task { await self.checkForUpdatesIfDue() }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { [weak self] _ in
+            DispatchQueue.main.async { Task { await self?.checkForUpdatesIfDue() } }
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { [weak self] _ in
             DispatchQueue.main.async { self?.refreshApps() }
         }
@@ -53,6 +61,7 @@ final class AppModel {
     func shutdown() {
         timer?.invalidate()
         levelTimer?.invalidate()
+        updateTimer?.invalidate()
         micBlockLatched = false
         if let blockedInputID {
             _ = audio.setExclusiveAccess(deviceID: blockedInputID, enabled: false)
@@ -697,33 +706,74 @@ final class AppModel {
         try? SettingsStore.save(settings, to: settingsURL)
     }
 
-    func checkForUpdates(install: Bool) async -> String {
+    func checkForUpdatesIfDue() async {
+        guard isUpdateCheckDue else { return }
+        _ = await checkForUpdates(forcePrompt: false)
+    }
+
+    func checkForUpdates(forcePrompt: Bool) async -> String {
         let owner = settings.updateOwner.trimmingCharacters(in: .whitespacesAndNewlines)
         let repo = settings.updateRepo.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !owner.isEmpty, !repo.isEmpty else {
-            return "Besitzer und Repository fehlen noch."
+            updateStatus = "Besitzer und Repository fehlen noch."
+            return updateStatus
         }
         do {
             let result = try await UpdateController.shared.check(owner: owner, repo: repo)
+            settings.lastUpdateCheck = Date()
+            save()
             switch result {
             case .upToDate(let version):
-                return "Aktuell (\(version))."
+                offeredUpdate = nil
+                updateStatus = "Aktuell (\(version))."
             case .available(let release):
-                guard install else { return "Version \(release.version) ist da." }
-                notifyUpdate(release)
-                try await UpdateController.shared.install(release)
-                return "Update installiert. Die App startet neu."
+                offeredUpdate = release
+                updateStatus = "Version \(release.version) ist da."
+                let alreadySeen = settings.dismissedUpdateVersion == release.version
+                if forcePrompt || !alreadySeen {
+                    UpdatePromptWindow.shared.show()
+                    notifyUpdate(release)
+                }
             }
         } catch {
-            return (error as? LocalizedError)?.errorDescription ?? "Prüfung fehlgeschlagen."
+            updateStatus = (error as? LocalizedError)?.errorDescription ?? "Prüfung fehlgeschlagen."
         }
+        return updateStatus
+    }
+
+    func downloadOfferedUpdate() async {
+        guard let release = offeredUpdate, !updateBusy else { return }
+        updateBusy = true
+        updateError = nil
+        defer { updateBusy = false }
+        do {
+            updateStatus = "Version \(release.version) wird geladen…"
+            try await UpdateController.shared.install(release)
+            updateStatus = "Update installiert. Die App startet neu."
+        } catch {
+            updateError = (error as? LocalizedError)?.errorDescription ?? "Das Laden ist fehlgeschlagen."
+            updateStatus = updateError ?? updateStatus
+        }
+    }
+
+    func rememberDismissedUpdate() {
+        guard let version = offeredUpdate?.version else { return }
+        guard settings.dismissedUpdateVersion != version else { return }
+        settings.dismissedUpdateVersion = version
+        save()
+    }
+
+    private var isUpdateCheckDue: Bool {
+        guard let lastUpdateCheck = settings.lastUpdateCheck else { return true }
+        return Date().timeIntervalSince(lastUpdateCheck) >= 24 * 60 * 60
     }
 
     private func notifyUpdate(_ release: ReleaseInfo) {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
         let content = UNMutableNotificationContent()
-        content.title = "Update verfügbar"
-        content.body = "Version \(release.version) wird installiert."
+        content.title = "Version \(release.version) ist da"
+        let line = release.notes.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        content.body = line.isEmpty ? "Die Änderungen stehen im Fenster. Laden kannst du sie dort." : line
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "fader-update", content: content, trigger: nil))
     }
 

@@ -493,12 +493,26 @@ struct UpdateSettingsView: View {
                     get: { model.settings.updateRepo },
                     set: { value in model.updateSettings { $0.updateRepo = value } }
                 ))
-                Text("Beim Start und mit dieser Prüfung liest Fader das neueste Release. Installiert wird nur eine neuere, signierte Version.")
+                Text("Etwa einmal am Tag prüft Fader das neueste Release. Eine neuere Version wird mit den Änderungsnotizen angezeigt. Geladen wird sie erst auf Wunsch, und nur wenn sie signiert ist.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Section("Prüfung") {
                 Text(status)
+                if let last = model.settings.lastUpdateCheck {
+                    Text("Zuletzt geprüft \(last.formatted(date: .abbreviated, time: .shortened)).")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                if let release = model.offeredUpdate {
+                    Text(release.notes.isEmpty ? "Keine Änderungsnotizen." : release.notes)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                    Button(model.updateBusy ? "Lädt…" : "Laden und installieren") {
+                        Task { await model.downloadOfferedUpdate() }
+                    }
+                    .disabled(model.updateBusy)
+                }
                 Button(busy ? "Prüft…" : "Jetzt prüfen") {
                     Task { await check() }
                 }
@@ -511,6 +525,6 @@ struct UpdateSettingsView: View {
     private func check() async {
         busy = true
         defer { busy = false }
-        status = await model.checkForUpdates(install: true)
+        status = await model.checkForUpdates(forcePrompt: true)
     }
 }

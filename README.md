@@ -1,5 +1,7 @@
 # Tunefine
 
+![Fader, Lautstärke, Geräte und Equalizer in der Menüleiste](docs/github-preview.png)
+
 Fader ist eine Menüleisten-App für Lautstärke, Ausgabegeräte und Equalizer. Sie läuft auf Apple Silicon und auf Intel-Macs, ab macOS 15.
 
 Die App hat kein Dock-Symbol. Nach dem Start sitzt sie in der Menüleiste.
@@ -72,6 +74,6 @@ Jeder Push auf `main` baut die App, prüft beide Architekturen und lädt diese A
 - `Fader-0.1.0-intel.dmg`
 - `Fader-macos-universal.zip`
 
-Die Zip-Datei enthält die universelle App. Die App prüft beim Start das neueste Release von [msebastian100/tunefine](https://github.com/msebastian100/tunefine). Ist die Versionsnummer höher, lädt sie `Fader-macos-universal.zip` und installiert es nur, wenn die App darin signiert ist.
+Die Zip-Datei enthält die universelle App. Etwa einmal am Tag prüft die App das neueste Release von [msebastian100/tunefine](https://github.com/msebastian100/tunefine). Ist die Versionsnummer höher, zeigt sie die Änderungsnotizen aus dem Release. `Fader-macos-universal.zip` wird erst geladen, wenn du das bestätigst, und nur installiert, wenn die App darin signiert ist.
 
 Das Repository ist öffentlich, weil die App GitHub ohne Anmeldung abfragt. Ein privates Repository antwortet der Prüfung mit „kein Release“. Die Versionsnummer steht in Xcode als `MARKETING_VERSION`. Ein neues Release braucht dieselbe Nummer im Tag, zum Beispiel `v0.1.1`, und das signierte Zip.

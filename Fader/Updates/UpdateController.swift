@@ -4,6 +4,7 @@ import UserNotifications
 
 struct ReleaseInfo: Sendable {
     var version: String
+    var notes: String
     var downloadURL: URL
 }
 
@@ -52,7 +53,8 @@ final class UpdateController: @unchecked Sendable {
         guard let asset = zips.first(where: { $0.name == "Fader-macos-universal.zip" }) ?? zips.first else {
             throw UpdateError.missingAsset
         }
-        return .available(ReleaseInfo(version: remote, downloadURL: asset.browser_download_url))
+        let notes = decoded.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return .available(ReleaseInfo(version: remote, notes: notes, downloadURL: asset.browser_download_url))
     }
 
     func install(_ release: ReleaseInfo) async throws {
@@ -118,6 +120,7 @@ final class UpdateController: @unchecked Sendable {
 
 private struct GitHubRelease: Decodable {
     var tag_name: String
+    var body: String?
     var assets: [Asset]
 
     struct Asset: Decodable {
