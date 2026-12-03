@@ -22,9 +22,15 @@ Beim ersten Start fragt macOS nach zwei Berechtigungen:
 - **Systemaudio aufnehmen**, damit Lautstärke, Stummschaltung und Equalizer für einzelne Apps gelten.
 - **Mikrofon**, nur wenn Mithören oder das Sperren eines Mikrofons an ist.
 
-Die App ist signiert, aber noch nicht notarisiert. Wenn macOS den Start blockiert: im Finder rechts auf Fader klicken und **Öffnen** wählen.
+Die App ist signiert, aber noch nicht notarisiert. Wenn der Mac den Start blockiert, steht in **Systemeinstellungen → Datenschutz & Sicherheit** weiter unten **Dennoch öffnen**. Einmal erlauben, danach startet Fader normal.
 
-Die DMGs liegen als Build-Artefakte in GitHub Actions. Ein Release folgt, sobald der öffentliche Name feststeht.
+Hilft das nicht, nimmt dieser Befehl im Terminal die Blockade nur für diese App weg:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Fader.app
+```
+
+Danach Fader erneut aus dem Programme-Ordner öffnen.
 
 ## Bedienung
 
@@ -65,6 +71,12 @@ Die Tests der Audioregeln:
 ```sh
 swift test
 ```
+
+## Mitmachen
+
+Den Quelltext kannst du lesen, für dich selbst bauen und daraus lernen. Neue Funktionen und Fehlerkorrekturen sind als Pull Request willkommen. Wir schauen, was dazu passt.
+
+Die App unter einem anderen Namen als eigenes Produkt zu veröffentlichen, ist nicht erlaubt. Ein kurzes Umbenennen zählt dazu. Eine eigene, unabhängig geschriebene Software darf sich am Verhalten orientieren.
 
 ## GitHub Actions
 
