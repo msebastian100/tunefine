@@ -43,6 +43,7 @@ Das Menü zeigt das aktuelle Ausgabegerät, die Lautstärke und die Apps, die ge
 - Die Geräteliste merkt sich entweder das zuletzt gewählte Gerät oder hält sich an die Priorität. Die Reihenfolge steht im Menü und lässt sich mit dem Stift sortieren. Neue Geräte landen unten.
 - Ist ein Headset angeschlossen, kann das passende Mikrofon mitwechseln. Nach dem Abziehen kommt das zuletzt von Hand gewählte Mikrofon zurück.
 - Szenen, Kurzbefehle und eine eigene Lautstärkeanzeige liegen in den Einstellungen.
+- Etwa einmal am Tag prüft Fader, ob ein neueres Release vorliegt. Es zeigt die Version und die Änderungsnotizen. Der Download startet erst nach deiner Bestätigung.
 
 ### Virtuelle Kabel
 
@@ -51,25 +52,6 @@ Unter Einstellungen, Audio, gibt es **Virtuelle Kabel**. Das ist eine Alpha-Funk
 Ein Kabel ist ein Paar mit demselben Namen: auf der Lautsprecherseite geht Ton hinein, auf der Mikrofonseite kommt er heraus. Anzahl und Namen lassen sich vor dem Installieren festlegen. **Installieren** legt das Audiotreiber-Plugin an und startet Core Audio neu. Der Ton setzt dabei kurz aus, und macOS fragt nach dem Passwort.
 
 Andere Programme, zum Beispiel Discord oder OBS, wählen das Kabel einmal selbst als Mikrofon. macOS kann diese Auswahl nicht für sie setzen.
-
-## Selbst bauen
-
-Voraussetzung ist Xcode, nicht nur die Command Line Tools.
-
-```sh
-export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-scripts/build-cable.sh
-xcodebuild -project Fader.xcodeproj -scheme Fader -configuration Release \
-  -derivedDataPath .build/derived ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build
-```
-
-`scripts/build-cable.sh` erzeugt das virtuelle Kabel für `arm64` und `x86_64`. Der Release-Build der App enthält dieselben beiden Architekturen. Die fertige App liegt unter `.build/derived/Build/Products/Release/Fader.app`.
-
-Die Tests der Audioregeln:
-
-```sh
-swift test
-```
 
 ## Lizenz
 
@@ -84,11 +66,3 @@ Das Projekt fällt unter eine **Source-Available-Lizenz**, nicht unter Open Sour
 Du darfst den Quelltext für dich und dein Unternehmen lesen, ändern und bauen. Du darfst die Software nicht weitergeben, auch nicht umbenannt als eigenes Produkt. Eine eigene, unabhängig geschriebene Software darf sich am Verhalten orientieren.
 
 Neue Funktionen und Fehlerkorrekturen sind als Pull Request an dieses Repository willkommen. Wir schauen, was dazu passt.
-
-## GitHub Actions
-
-Jeder Push auf `main` baut die App, prüft beide Architekturen und lädt `Fader-macos-universal.zip` hoch.
-
-Die Zip-Datei enthält die universelle App. Etwa einmal am Tag prüft die App das neueste Release von [msebastian100/tunefine](https://github.com/msebastian100/tunefine). Ist die Versionsnummer höher, zeigt sie die Änderungsnotizen aus dem Release. `Fader-macos-universal.zip` wird erst geladen, wenn du das bestätigst, und nur installiert, wenn die App darin signiert ist.
-
-Das Repository ist öffentlich, weil die App GitHub ohne Anmeldung abfragt. Ein privates Repository antwortet der Prüfung mit „kein Release“. Die Versionsnummer steht in Xcode als `MARKETING_VERSION`. Ein neues Release braucht dieselbe Nummer im Tag, zum Beispiel `v0.1.1`, und das signierte Zip.
