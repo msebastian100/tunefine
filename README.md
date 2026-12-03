@@ -72,11 +72,19 @@ Die Tests der Audioregeln:
 swift test
 ```
 
-## Mitmachen
+## Lizenz
 
-Den Quelltext kannst du lesen, für dich selbst bauen und daraus lernen. Neue Funktionen und Fehlerkorrekturen sind als Pull Request willkommen. Wir schauen, was dazu passt.
+Das Projekt fällt unter eine **Source-Available-Lizenz**, nicht unter Open Source. Die Fassung ist die [PolyForm Internal Use License 1.0.0](https://polyformproject.org/licenses/internal-use/1.0.0). Der maßgebliche Text steht in `LICENSE`. Lizenzgeber ist Sebastian Mallach.
 
-Die App unter einem anderen Namen als eigenes Produkt zu veröffentlichen, ist nicht erlaubt. Ein kurzes Umbenennen zählt dazu. Eine eigene, unabhängig geschriebene Software darf sich am Verhalten orientieren.
+| Modell | Weitergeben unter neuem Namen |
+| --- | --- |
+| MIT, Apache, BSD | erlaubt |
+| GPL, AGPL | erlaubt, wenn der Quelltext mitgeht |
+| PolyForm Internal Use | nicht erlaubt |
+
+Du darfst den Quelltext für dich und dein Unternehmen lesen, ändern und bauen. Du darfst die Software nicht weitergeben, auch nicht umbenannt als eigenes Produkt. Eine eigene, unabhängig geschriebene Software darf sich am Verhalten orientieren.
+
+Neue Funktionen und Fehlerkorrekturen sind als Pull Request an dieses Repository willkommen. Wir schauen, was dazu passt.
 
 ## GitHub Actions
 
