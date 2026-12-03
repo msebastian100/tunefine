@@ -8,6 +8,10 @@ Die App hat kein Dock-Symbol. Nach dem Start sitzt sie in der Menüleiste.
 
 ## Installation
 
+[![Aktuelles Release](https://img.shields.io/badge/Aktuelles%20Release-%C3%B6ffnen-2F81F7?style=for-the-badge)](https://github.com/msebastian100/tunefine/releases/latest)
+
+Der Button öffnet das Release, das gerade draußen ist. Dort liegen die beiden DMGs.
+
 | Mac | Datei |
 | --- | --- |
 | Apple Silicon (M1 und neuer) | `Fader-0.1.0-arm64.dmg` |
